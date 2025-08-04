@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแจ้งซ่อมคอมพิวเตอร์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto p-4">
+        <h1 class="text-3xl font-bold text-center mb-6">ระบบแจ้งซ่อมคอมพิวเตอร์</h1>
+        
+        <!-- ฟอร์มแจ้งซ่อม -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-4">แจ้งซ่อมคอมพิวเตอร์</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ห้อง</label>
+                    <select id="room" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                        <option value="">เลือกห้อง</option>
+                        <script>
+                            for (let i = 1; i <= 10; i++) {
+                                document.write(`<option value="ห้อง ${i}">ห้อง ${i}</option>`);
+                            }
+                        </script>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">หมายเลขคอมพิวเตอร์</label>
+                    <select id="computer" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                        <option value="">เลือกคอมพิวเตอร์</option>
+                        <script>
+                            for (let i = 1; i <= 50; i++) {
+                                document.write(`<option value="คอมพิวเตอร์ ${i}">คอมพิวเตอร์ ${i}</option>`);
+                            }
+                        </script>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ปัญหา</label>
+                    <textarea id="issue" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" rows="3" placeholder="ระบุปัญหาที่พบ"></textarea>
+                </div>
+            </div>
+            <button onclick="submitReport()" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">แจ้งซ่อม</button>
+        </div>
+
+        <!-- ตารางแสดงรายการแจ้งซ่อม -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4">รายการแจ้งซ่อม</h2>
+            <table class="w-full table-auto">
+                <thead>
+                    <tr class="bg-gray-200">
+                        <th class="px-4 py-2">วันที่/เวลา</th>
+                        <th class="px-4 py-2">ห้อง</th>
+                        <th class="px-4 py-2">คอมพิวเตอร์</th>
+                        <th class="px-4 py-2">ปัญหา</th>
+                        <th class="px-4 py-2">สถานะ</th>
+                        <th class="px-4 py-2">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTable">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // เก็บข้อมูลการแจ้งซ่อมใน LocalStorage
+        let reports = JSON.parse(localStorage.getItem('reports')) || [];
+
+        // ฟังก์ชันบันทึกการแจ้งซ่อม
+        function submitReport() {
+            const room = document.getElementById('room').value;
+            const computer = document.getElementById('computer').value;
+            const issue = document.getElementById('issue').value;
+
+            if (!room || !computer || !issue) {
+                alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+                return;
+            }
+
+            const report = {
+                id: Date.now(),
+                date: new Date().toLocaleString('th-TH'),
+                room,
+                computer,
+                issue,
+                status: 'รอดำเนินการ'
+            };
+
+            reports.push(report);
+            localStorage.setItem('reports', JSON.stringify(reports));
+            renderReports();
+            clearForm();
+        }
+
+        // ฟังก์ชันเคลียร์ฟอร์ม
+        function clearForm() {
+            document.getElementById('room').value = '';
+            document.getElementById('computer').value = '';
+            document.getElementById('issue').value = '';
+        }
+
+        // ฟังก์ชันแสดงรายการแจ้งซ่อม
+        function renderReports() {
+            const tableBody = document.getElementById('reportTable');
+            tableBody.innerHTML = '';
+
+            reports.forEach(report => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="border px-4 py-2">${report.date}</td>
+                    <td class="border px-4 py-2">${report.room}</td>
+                    <td class="border px-4 py-2">${report.computer}</td>
+                    <td class="border px-4 py-2">${report.issue}</td>
+                    <td class="border px-4 py-2">
+                        <select onchange="updateStatus(${report.id}, this.value)">
+                            <option value="รอดำเนินการ" ${report.status === 'รอดำเนินการ' ? 'selected' : ''}>รอดำเนินการ</option>
+                            <option value="กำลังดำเนินการ" ${report.status === 'กำลังดำเนินการ' ? 'selected' : ''}>กำลังดำเนินการ</option>
+                            <option value="เสร็จสิ้น" ${report.status === 'เสร็จสิ้น' ? 'selected' : ''}>เสร็จสิ้น</option>
+                        </select>
+                    </td>
+                    <td class="border px-4 py-2">
+                        <button onclick="deleteReport(${report.id})" class="text-red-500 hover:text-red-700">ลบ</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // ฟังก์ชันอัปเดตสถานะ
+        function updateStatus(id, status) {
+            reports = reports.map(report => 
+                report.id === id ? { ...report, status } : report
+            );
+            localStorage.setItem('reports', JSON.stringify(reports));
+            renderReports();
+        }
+
+        // ฟังก์ชันลบรายการ
+        function deleteReport(id) {
+            if (confirm('ยืนยันการลบรายการนี้?')) {
+                reports = reports.filter(report => report.id !== id);
+                localStorage.setItem('reports', JSON.stringify(reports));
+                renderReports();
+            }
+        }
+
+        // โหลดรายการเมื่อหน้าเว็บโหลด
+        window.onload = renderReports;
+    </script>
+</body>
+</html>
